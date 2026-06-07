@@ -303,6 +303,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mir-cleanup"
+version = "0.1.0"
+dependencies = [
+ "regex",
+]
+
+[[package]]
 name = "modify-cargo-toml"
 version = "0.1.0"
 dependencies = [
@@ -336,6 +343,7 @@ dependencies = [
  "futures",
  "libc",
  "mach2",
+ "mir-cleanup",
  "modify-cargo-toml",
  "procfs",
  "serde",

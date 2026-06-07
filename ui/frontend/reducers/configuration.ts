@@ -8,6 +8,7 @@ import {
   DemangleAssembly,
   Edition,
   Editor,
+  MirFlavor,
   Mode,
   Orientation,
   PairCharacters,
@@ -32,6 +33,7 @@ interface State {
   assemblyFlavor: AssemblyFlavor;
   demangleAssembly: DemangleAssembly;
   processAssembly: ProcessAssembly;
+  mirFlavor: MirFlavor;
   primaryAction: PrimaryAction;
   channel: Channel;
   mode: Mode;
@@ -55,6 +57,7 @@ const initialState: State = {
   assemblyFlavor: AssemblyFlavor.Att,
   demangleAssembly: DemangleAssembly.Demangle,
   processAssembly: ProcessAssembly.Filter,
+  mirFlavor: MirFlavor.Default,
   primaryAction: PrimaryActionAuto.Auto,
   channel: Channel.Stable,
   mode: Mode.Debug,
@@ -97,6 +100,10 @@ const slice = createSlice({
 
     changeEditor: (state, action: PayloadAction<Editor>) => {
       state.editor = action.payload;
+    },
+
+    changeMirFlavor: (state, action: PayloadAction<MirFlavor>) => {
+      state.mirFlavor = action.payload;
     },
 
     changeKeybinding: (state, action: PayloadAction<string>) => {
@@ -159,6 +166,7 @@ export const {
   changeEdition,
   changeEditor,
   changeKeybinding,
+  changeMirFlavor,
   changeMode,
   changeMonacoTheme,
   changeTheme,

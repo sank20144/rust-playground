@@ -460,6 +460,7 @@ export const compileRequestPayloadSelector = createSelector(
     assemblyFlavor: configuration.assemblyFlavor,
     demangleAssembly: configuration.demangleAssembly,
     processAssembly: configuration.processAssembly,
+    mirFlavor: configuration.mirFlavor,
     backtrace,
   }),
 );

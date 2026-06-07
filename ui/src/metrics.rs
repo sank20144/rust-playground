@@ -158,7 +158,7 @@ impl Labels {
             Some(CompileTarget::Assembly(_, _, _)) => "Assembly",
             Some(CompileTarget::Hir) => "Hir",
             Some(CompileTarget::LlvmIr) => "LlvmIr",
-            Some(CompileTarget::Mir) => "Mir",
+            Some(CompileTarget::Mir(_)) => "Mir",
             Some(CompileTarget::Wasm) => "Wasm",
             None => "",
         };

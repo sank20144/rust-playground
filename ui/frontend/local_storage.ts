@@ -11,6 +11,7 @@ import {
   DemangleAssemblySchema,
   Editor,
   EditorSchema,
+  MirFlavorSchema,
   OrientationSchema,
   PairCharactersSchema,
   ProcessAssemblySchema,
@@ -50,6 +51,7 @@ const V2Configuration = z
         assemblyFlavor: AssemblyFlavorSchema,
         demangleAssembly: DemangleAssemblySchema,
         processAssembly: ProcessAssemblySchema,
+        mirFlavor: MirFlavorSchema,
       })
       .partial(),
     code: z.string(),
@@ -107,6 +109,7 @@ export function serialize(state: State): string {
       assemblyFlavor: state.configuration.assemblyFlavor,
       demangleAssembly: state.configuration.demangleAssembly,
       processAssembly: state.configuration.processAssembly,
+      mirFlavor: state.configuration.mirFlavor,
     },
     code,
     notifications: { ...state.notifications },

@@ -15,6 +15,8 @@ pub(crate) struct CompileRequest {
     pub(crate) demangle_assembly: Option<String>,
     #[serde(rename = "processAssembly")]
     pub(crate) process_assembly: Option<String>,
+    #[serde(rename = "mirFlavor")]
+    pub(crate) mir_flavor: Option<String>,
     pub(crate) channel: String,
     pub(crate) mode: String,
     #[serde(default)]

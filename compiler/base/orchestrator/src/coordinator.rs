@@ -238,11 +238,19 @@ pub enum ProcessAssembly {
 }
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum MirFlavor {
+    Default,
+    Unoptimized,
+    Optimized,
+    BorrowCheck,
+}
+
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum CompileTarget {
     Assembly(AssemblyFlavor, DemangleAssembly, ProcessAssembly),
     Hir,
     LlvmIr,
-    Mir,
+    Mir(MirFlavor),
     Wasm,
 }
 
@@ -488,6 +496,12 @@ impl CompileRequest {
             }
         }
 
+        if let CompileTarget::Mir(flavor) = self.target {
+            if flavor != MirFlavor::Default {
+                code = mir_cleanup::clean_mir(&code);
+            }
+        }
+
         code
     }
 }
@@ -504,10 +518,12 @@ impl LowerRequest for CompileRequest {
     fn execute_cargo_request(&self) -> ExecuteCommandRequest {
         use CompileTarget::*;
 
-        let mut args = if let Wasm = self.target {
-            vec!["wasm"]
-        } else {
-            vec!["rustc"]
+        let mut args = match self.target {
+            Wasm => vec!["wasm"],
+            Mir(MirFlavor::BorrowCheck) if self.channel == Channel::Nightly => {
+                vec!["mir-borrowck"]
+            }
+            _ => vec!["rustc"],
         };
         if let Mode::Release = self.mode {
             args.push("--release");
@@ -530,7 +546,18 @@ impl LowerRequest for CompileRequest {
                 }
             }
             LlvmIr => args.extend(&["--", "--emit", "llvm-ir=compilation"]),
-            Mir => args.extend(&["--", "--emit", "mir=compilation"]),
+            Mir(flavor) => match (flavor, self.channel) {
+                (MirFlavor::Unoptimized, Channel::Nightly) => {
+                    args.extend(&["--", "--emit", "mir=compilation", "-Zmir-opt-level=0"])
+                }
+                (MirFlavor::Optimized, Channel::Nightly) => {
+                    args.extend(&["--", "--emit", "mir=compilation", "-Zmir-opt-level=1"])
+                }
+                (MirFlavor::BorrowCheck, Channel::Nightly) => {
+                    args.extend(&["-o", Self::OUTPUT_PATH])
+                }
+                _ => args.extend(&["--", "--emit", "mir=compilation"]),
+            },
             Hir => args.extend(&["--", "-Zunpretty=hir", "-o", Self::OUTPUT_PATH]),
             Wasm => args.extend(&["-o", Self::OUTPUT_PATH]),
         }
@@ -3541,7 +3568,7 @@ mod tests {
     const HELLO_WORLD_CODE: &str = r#"fn main() { println!("Hello World!"); }"#;
 
     const ARBITRARY_COMPILE_REQUEST: CompileRequest = CompileRequest {
-        target: CompileTarget::Mir,
+        target: CompileTarget::Mir(MirFlavor::Default),
         channel: Channel::Stable,
         crate_type: CrateType::Binary,
         mode: Mode::Release,
@@ -3835,6 +3862,41 @@ mod tests {
 
         assert!(response.success, "stderr: {}", response.stderr);
         assert_contains!(response.code, "@llvm.umul.with.overflow.i8(i8, i8)");
+
+        coordinator.shutdown().await?;
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    #[snafu::report]
+    async fn compile_mir() -> Result<()> {
+        // `cargo mir-borrowck` only exists inside the container
+        let coordinator = new_coordinator_docker();
+
+        let cases = [
+            (MirFlavor::Unoptimized, "StorageLive"),
+            (MirFlavor::BorrowCheck, "nll"),
+        ];
+
+        for (flavor, expected) in cases {
+            let req = CompileRequest {
+                target: CompileTarget::Mir(flavor),
+                channel: Channel::Nightly,
+                crate_type: CrateType::Library(LibraryType::Lib),
+                mode: Mode::Release,
+                edition: Edition::Rust2021,
+                tests: false,
+                backtrace: false,
+                code: SUBTRACT_CODE.into(),
+            };
+
+            let response = coordinator.compile(req).with_timeout().await.unwrap();
+
+            assert!(response.success, "stderr: {}", response.stderr);
+            assert_contains!(response.code, "fn sub(");
+            assert_contains!(response.code, expected);
+        }
 
         coordinator.shutdown().await?;
 

@@ -17,6 +17,7 @@ interface CompileRequestBody {
   assemblyFlavor: string;
   demangleAssembly: string;
   processAssembly: string;
+  mirFlavor: string;
 }
 
 const CompileResponseBody = z.object({

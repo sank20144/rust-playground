@@ -12,6 +12,7 @@ import {
   AssemblyFlavor,
   DemangleAssembly,
   Editor,
+  MirFlavor,
   Orientation,
   PairCharacters,
   ProcessAssembly,
@@ -35,6 +36,7 @@ const ConfigMenu: React.FC = () => {
   const assemblyFlavor = useAppSelector((state) => state.configuration.assemblyFlavor);
   const demangleAssembly = useAppSelector((state) => state.configuration.demangleAssembly);
   const processAssembly = useAppSelector((state) => state.configuration.processAssembly);
+  const mirFlavor = useAppSelector((state) => state.configuration.mirFlavor);
 
   const dispatch = useAppDispatch();
 
@@ -139,6 +141,19 @@ const ConfigMenu: React.FC = () => {
           value={processAssembly}
           onChange={(p) => dispatch(config.changeProcessAssembly(p))}
         />
+      </MenuGroup>
+
+      <MenuGroup title="MIR">
+        <SelectConfig
+          name="Flavor"
+          value={mirFlavor}
+          onChange={(f) => dispatch(config.changeMirFlavor(f))}
+        >
+          <option value={MirFlavor.Default}>Default</option>
+          <option value={MirFlavor.Unoptimized}>Unoptimized</option>
+          <option value={MirFlavor.Optimized}>Optimized (level 1)</option>
+          <option value={MirFlavor.BorrowCheck}>Borrow check (NLL)</option>
+        </SelectConfig>
       </MenuGroup>
 
       <MenuGroup title="Reset">

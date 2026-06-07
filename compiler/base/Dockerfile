@@ -79,6 +79,7 @@ WORKDIR /orchestrator
 FROM chef-available as prepare-orchestrator
 
 COPY --chown=playground asm-cleanup /asm-cleanup
+COPY --chown=playground mir-cleanup /mir-cleanup
 COPY --chown=playground modify-cargo-toml /modify-cargo-toml
 COPY --chown=playground orchestrator /orchestrator
 RUN cargo chef prepare
@@ -88,6 +89,7 @@ RUN cargo chef prepare
 FROM chef-available as build-orchestrator
 
 COPY --chown=playground asm-cleanup /asm-cleanup
+COPY --chown=playground mir-cleanup /mir-cleanup
 COPY --chown=playground modify-cargo-toml /modify-cargo-toml
 COPY --chown=playground --from=prepare-orchestrator /orchestrator/recipe.json /orchestrator/recipe.json
 RUN cargo chef cook --locked --release
@@ -110,6 +112,7 @@ RUN rm src/*.rs
 COPY --from=build-orchestrator /playground/.cargo/bin/worker /playground/.cargo/bin/worker
 COPY --from=wasm-tools /playground/.cargo/bin/wasm-tools /playground/.cargo/bin
 COPY --chown=playground cargo-wasm /playground/.cargo/bin
+COPY --chown=playground cargo-mir-borrowck /playground/.cargo/bin
 # `cargo-miri-playground` is vestigial and can be removed after a while
 COPY --chown=playground cargo-miri-playground /playground/.cargo/bin
 

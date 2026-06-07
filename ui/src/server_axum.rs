@@ -1067,6 +1067,7 @@ pub(crate) mod api_orchestrator_integration_impls {
                 assembly_flavor,
                 demangle_assembly,
                 process_assembly,
+                mir_flavor,
                 channel,
                 mode,
                 edition,
@@ -1082,6 +1083,7 @@ pub(crate) mod api_orchestrator_integration_impls {
                     assembly_flavor.as_deref(),
                     demangle_assembly.as_deref(),
                     process_assembly.as_deref(),
+                    mir_flavor.as_deref(),
                 )?,
                 channel: parse_channel(&channel)?,
                 crate_type: parse_crate_type(&crate_type)?,
@@ -1414,6 +1416,7 @@ pub(crate) mod api_orchestrator_integration_impls {
         assembly_flavor: Option<&str>,
         demangle_assembly: Option<&str>,
         process_assembly: Option<&str>,
+        mir_flavor: Option<&str>,
     ) -> Result<CompileTarget, ParseCompileTargetError> {
         Ok(match target {
             "asm" => {
@@ -1435,7 +1438,14 @@ pub(crate) mod api_orchestrator_integration_impls {
                 CompileTarget::Assembly(assembly_flavor, demangle, process_assembly)
             }
             "llvm-ir" => CompileTarget::LlvmIr,
-            "mir" => CompileTarget::Mir,
+            "mir" => {
+                let mir_flavor = match mir_flavor {
+                    Some(f) => parse_mir_flavor(f)?,
+                    None => MirFlavor::Default,
+                };
+
+                CompileTarget::Mir(mir_flavor)
+            }
             "hir" => CompileTarget::Hir,
             "wasm" => CompileTarget::Wasm,
             value => return InvalidTargetSnafu { value }.fail(),
@@ -1453,8 +1463,27 @@ pub(crate) mod api_orchestrator_integration_impls {
         #[snafu(transparent)]
         ProcessAssembly { source: ParseProcessAssemblyError },
 
+        #[snafu(transparent)]
+        MirFlavor { source: ParseMirFlavorError },
+
         #[snafu(display("'{value}' is not a valid target"))]
         InvalidTarget { value: String },
+    }
+
+    fn parse_mir_flavor(s: &str) -> Result<MirFlavor, ParseMirFlavorError> {
+        Ok(match s {
+            "default" => MirFlavor::Default,
+            "unoptimized" => MirFlavor::Unoptimized,
+            "optimized" => MirFlavor::Optimized,
+            "borrow-check" => MirFlavor::BorrowCheck,
+            value => return ParseMirFlavorSnafu { value }.fail(),
+        })
+    }
+
+    #[derive(Debug, Snafu)]
+    #[snafu(display("'{value}' is not a valid MIR flavor"))]
+    pub(crate) struct ParseMirFlavorError {
+        value: String,
     }
 
     fn parse_assembly_flavor(s: &str) -> Result<AssemblyFlavor, ParseAssemblyFlavorError> {

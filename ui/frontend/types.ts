@@ -105,6 +105,15 @@ export const ProcessAssembly = {
 export type ProcessAssembly = ValuesOf<typeof ProcessAssembly>;
 export const ProcessAssemblySchema = z.enum(Object.values(ProcessAssembly));
 
+export const MirFlavor = {
+  Default: 'default',
+  Unoptimized: 'unoptimized',
+  Optimized: 'optimized',
+  BorrowCheck: 'borrow-check',
+} as const;
+export type MirFlavor = ValuesOf<typeof MirFlavor>;
+export const MirFlavorSchema = z.enum(Object.values(MirFlavor));
+
 export const PrimaryActionAuto = {
   Auto: 'auto',
 } as const;
